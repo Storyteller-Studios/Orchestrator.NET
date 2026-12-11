@@ -1,0 +1,167 @@
+<Window
+    x:Class="Orchestrator.NET.WinUI.Demo.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Orchestrator.NET.WinUI.Demo"
+    Title="Soloist Player">
+    <Grid x:Name="LayoutRoot" RequestedTheme="Dark" Loaded="SizeWindow">
+        <Grid.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#202730" Offset="0" />
+                <GradientStop Color="#101419" Offset="0.72" />
+            </LinearGradientBrush>
+        </Grid.Background>
+        <Grid.Resources>
+            <SolidColorBrush x:Key="PanelBrush" Color="#C91C222A" />
+            <SolidColorBrush x:Key="PanelStrokeBrush" Color="#39434D" />
+            <SolidColorBrush x:Key="WarmAccentBrush" Color="#F6CA88" />
+            <SolidColorBrush x:Key="SliderTrackValueFill" Color="#F6CA88" />
+            <SolidColorBrush x:Key="SliderThumbBackground" Color="#F6CA88" />
+            <Style x:Key="PanelStyle" TargetType="Border">
+                <Setter Property="Background" Value="{StaticResource PanelBrush}" />
+                <Setter Property="BorderBrush" Value="{StaticResource PanelStrokeBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="16" />
+            </Style>
+        </Grid.Resources>
+
+        <Grid Margin="28,22" RowDefinitions="Auto,*,Auto" RowSpacing="16">
+            <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16" RowSpacing="6">
+                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <FontIcon Glyph="&#xE8D6;" FontSize="20" Foreground="{StaticResource WarmAccentBrush}" />
+                    <TextBlock Text="Soloist" FontFamily="Segoe UI Variable Display" FontSize="24" FontWeight="SemiBold" />
+                </StackPanel>
+                <TextBox x:Name="EndpointBox" Grid.Column="1" VerticalAlignment="Center"
+                         Text="{x:Bind ViewModel.Endpoint, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                         IsEnabled="{x:Bind ViewModel.CanEditEndpoint, Mode=OneWay}"
+                         AutomationProperties.Name="WebSocket server address" PlaceholderText="ws://127.0.0.1:9090" />
+                <Button x:Name="ConnectButton" Grid.Column="2" MinWidth="84" VerticalAlignment="Center"
+                        Content="{x:Bind ViewModel.ConnectionButtonText, Mode=OneWay}"
+                        Command="{x:Bind ViewModel.ToggleConnectionCommand}" />
+                <TextBlock x:Name="ConnectionStatus" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2"
+                           Text="{x:Bind ViewModel.ConnectionStatus, Mode=OneWay}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
+                           AutomationProperties.LiveSetting="Polite" />
+            </Grid>
+
+            <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                <Grid RowDefinitions="Auto,Auto" RowSpacing="16" HorizontalAlignment="Stretch">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.2*" />
+                        <ColumnDefinition x:Name="QueueColumn" Width="0" />
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource PanelStyle}" Padding="22">
+                        <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="Auto,*" RowSpacing="12">
+                            <TextBlock Grid.ColumnSpan="2" Text="{x:Bind ViewModel.PlaybackLabel, Mode=OneWay}" FontSize="13"
+                                       Foreground="{StaticResource WarmAccentBrush}" />
+                            <Border x:Name="AlbumFrame" Grid.Row="1" Width="136" Height="136" CornerRadius="12"
+                                    HorizontalAlignment="Center">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                        <GradientStop Color="#414B53" Offset="0" />
+                                        <GradientStop Color="#262E35" Offset="0.75" />
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                                <Grid>
+                                    <FontIcon Glyph="&#xE8D6;" FontSize="64" Foreground="#9CA9B0" />
+                                    <Image x:Name="AlbumCover" Source="{x:Bind ViewModel.Cover, Mode=OneWay}" Stretch="UniformToFill"
+                                           AutomationProperties.Name="Album cover" />
+                                </Grid>
+                            </Border>
+                            <StackPanel x:Name="TrackInfo" Grid.Row="1" Grid.Column="1" Margin="16,0,0,0"
+                                        Spacing="3" VerticalAlignment="Center">
+                                <TextBlock x:Name="TrackTitle" Text="{x:Bind ViewModel.TrackTitle, Mode=OneWay}"
+                                           FontFamily="Segoe UI Variable Display" FontWeight="SemiBold" FontSize="27"
+                                           TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{x:Bind ViewModel.TrackArtist, Mode=OneWay}" FontSize="15"
+                                           TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{x:Bind ViewModel.AlbumTitle, Mode=OneWay}" FontSize="13"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Border x:Name="QueuePanel" Grid.Row="1" Padding="20" Style="{StaticResource PanelStyle}">
+                        <Grid RowDefinitions="Auto,*" RowSpacing="12">
+                            <TextBlock Text="Up Next" Style="{StaticResource SubtitleTextBlockStyle}" />
+                            <TextBlock Grid.Row="1" Text="{x:Bind ViewModel.QueueEmptyText, Mode=OneWay}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                            <ListView x:Name="QueueList" Grid.Row="1" MaxHeight="360" SelectionMode="None"
+                                      ItemsSource="{x:Bind ViewModel.Queue}" AutomationProperties.Name="Up Next">
+                                <ListView.ItemContainerStyle>
+                                    <Style TargetType="ListViewItem">
+                                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                        <Setter Property="Padding" Value="6,0" />
+                                    </Style>
+                                </ListView.ItemContainerStyle>
+                                <ListView.ItemTemplate>
+                                    <DataTemplate x:DataType="local:QueueEntry">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" MinHeight="56">
+                                            <FontIcon Glyph="&#xE8D6;" FontSize="16" Foreground="{StaticResource WarmAccentBrush}" />
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                                <TextBlock Text="{x:Bind Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{x:Bind Artist}" FontSize="12" TextTrimming="CharacterEllipsis"
+                                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="2" Text="{x:Bind Duration}" VerticalAlignment="Center"
+                                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListView.ItemTemplate>
+                            </ListView>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </ScrollViewer>
+
+            <Border Grid.Row="2" Padding="18,10,18,12" Style="{StaticResource PanelStyle}">
+                <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="5">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                        <TextBlock x:Name="ElapsedText" Text="{x:Bind ViewModel.ElapsedText, Mode=OneWay}" MinWidth="36" VerticalAlignment="Center" />
+                        <Slider x:Name="PositionSlider" Grid.Column="1" Minimum="0" StepFrequency="1" SmallChange="1" LargeChange="10"
+                                Maximum="{x:Bind ViewModel.DurationSeconds, Mode=OneWay}"
+                                Value="{x:Bind ViewModel.PositionSeconds, Mode=TwoWay}"
+                                IsEnabled="{x:Bind ViewModel.CanSeek, Mode=OneWay}"
+                                IsThumbToolTipEnabled="False" AutomationProperties.Name="Playback position" />
+                        <TextBlock x:Name="DurationText" Grid.Column="2" Text="{x:Bind ViewModel.DurationText, Mode=OneWay}" MinWidth="36" VerticalAlignment="Center" />
+                    </Grid>
+
+                    <Grid Grid.Row="1" ColumnDefinitions="*,Auto,*" ColumnSpacing="8">
+                        <TextBlock Text="{x:Bind ViewModel.DeviceName, Mode=OneWay}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis"
+                                   VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                            <Button Command="{x:Bind ViewModel.PreviousCommand}" Width="42" Height="42" ToolTipService.ToolTip="Previous track"
+                                    AutomationProperties.Name="Previous track">
+                                <FontIcon Glyph="&#xE892;" FontSize="18" />
+                            </Button>
+                            <Button x:Name="PlayPauseButton" Command="{x:Bind ViewModel.PlayPauseCommand}" Width="54" Height="46"
+                                    CornerRadius="23" Background="{StaticResource WarmAccentBrush}" Foreground="#241A10"
+                                    ToolTipService.ToolTip="{x:Bind ViewModel.PlayPauseLabel, Mode=OneWay}"
+                                    AutomationProperties.Name="{x:Bind ViewModel.PlayPauseLabel, Mode=OneWay}">
+                                <FontIcon Glyph="{x:Bind ViewModel.PlayPauseGlyph, Mode=OneWay}" FontSize="20" />
+                            </Button>
+                            <Button Command="{x:Bind ViewModel.NextCommand}" Width="42" Height="42" ToolTipService.ToolTip="Next track"
+                                    AutomationProperties.Name="Next track">
+                                <FontIcon Glyph="&#xE893;" FontSize="18" />
+                            </Button>
+                        </StackPanel>
+                        <Grid Grid.Column="2" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" MaxWidth="184"
+                              VerticalAlignment="Center">
+                            <FontIcon Glyph="&#xE767;" FontSize="16" />
+                            <Slider x:Name="VolumeSlider" Grid.Column="1" Minimum="0" Maximum="100" StepFrequency="1"
+                                    SmallChange="1" LargeChange="5" MinWidth="58"
+                                    Value="{x:Bind ViewModel.Volume, Mode=TwoWay}"
+                                    IsEnabled="{x:Bind ViewModel.CanControl, Mode=OneWay}" AutomationProperties.Name="Volume" />
+                            <TextBlock Grid.Column="2" Text="{x:Bind ViewModel.VolumeText, Mode=OneWay}" MinWidth="36"
+                                       VerticalAlignment="Center" />
+                        </Grid>
+                    </Grid>
+
+                    <TextBlock Grid.Row="2" Text="{x:Bind ViewModel.ErrorText, Mode=OneWay}" TextWrapping="Wrap"
+                               Foreground="{ThemeResource SystemFillColorCautionBrush}" AutomationProperties.LiveSetting="Polite" />
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

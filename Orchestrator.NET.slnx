@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Orchestrator.NET/Orchestrator.NET.csproj" />
+  <Project Path="Orchestrator.NET.WinUI.Demo/Orchestrator.NET.WinUI.Demo.csproj" />
+</Solution>
